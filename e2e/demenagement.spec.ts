@@ -122,9 +122,10 @@ test.describe('Changement d’adresse (passeur du site utilisateur)', () => {
     await page.getByTestId('library').locator('a').first().click();
     await waitForScore(page, { sound: false });
 
-    // Rechargement : le lien n'est pas rejoué (aucune feuille ouverte d'office).
+    // Rechargement : le lien n'est pas rejoué (la partition se rouvre, aucune feuille ouverte d'office ;
+    // dans le lecteur, la barre du haut s'efface).
     await page.reload();
-    await expect(page.locator('#view-title')).toBeVisible();
+    await waitForScore(page, { sound: false });
     await expect(page.getByTestId('settings')).toBeHidden();
   });
 
