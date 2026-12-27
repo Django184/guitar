@@ -8,9 +8,10 @@ import { A4_DEFAULT, clampA4 } from '../tuner/notes';
 import { h } from '../ui/dom';
 import { bindHoldRepeat } from '../ui/hold';
 import { Sheet, fieldRow, group } from '../ui/sheet';
-import { backupRows } from './backupRows';
+import { backupRows, receiveMove } from './backupRows';
+import type { MoveRequest } from './demenagement';
 import { isNumber, loadPref, onPrefChange, savePref } from './storage';
-import { type Theme, applyTheme, currentTheme } from './theme';
+import { type ThemeChoice, chooseTheme, themeChoice } from './theme';
 
 const NB = ' ';
 const fr = (text: string): string => text.replace(/ ([:;!?»])/g, `${NB}$1`).replace(/« /g, `«${NB}`);
@@ -30,6 +31,12 @@ export function openSettings(section?: string): void {
   if (section) sections.get(section)?.querySelector('input')?.focus();
 }
 
+/** Arrivée depuis l'ancienne adresse : Réglages › Sauvegarde, avec l'invitation ou le résumé. */
+export function openMove(move: MoveRequest): void {
+  openSettings('sauvegarde');
+  receiveMove(move);
+}
+
 /** Bouton de la barre du haut. */
 export function setupSettingsButton(button: HTMLButtonElement): void {
   button.addEventListener('click', () => openSettings());
@@ -39,21 +46,25 @@ function build(): Sheet {
   const s = new Sheet('Réglages', { testId: 'settings' });
 
   // --- Thème ---
-  const themes: Array<[Theme, string]> = [
+  // « Système » par défaut (ECOSYSTEME.md §3.3) : le thème suit celui du téléphone ou de l'ordinateur.
+  const themes: Array<[ThemeChoice, string]> = [
+    ['system', 'Système'],
     ['dark', 'Sombre'],
     ['light', 'Clair'],
   ];
   const themeButtons = themes.map(([id, label]) => {
     const b = h('button', { type: 'button', role: 'radio', 'data-theme-id': id }, label);
     b.addEventListener('click', () => {
-      applyTheme(id);
+      chooseTheme(id);
       sync();
     });
     return b;
   });
   const sync = (): void => {
-    for (const b of themeButtons) b.setAttribute('aria-checked', String(b.dataset.themeId === currentTheme()));
+    const choice = themeChoice();
+    for (const b of themeButtons) b.setAttribute('aria-checked', String(b.dataset.themeId === choice));
   };
+  onPrefChange('theme', sync);
   sync();
   const themeSeg = h('div', { class: 'seg seg--compact', role: 'radiogroup', 'aria-label': 'Thème' }, ...themeButtons);
 
@@ -188,10 +199,13 @@ function build(): Sheet {
   });
   const version = document.querySelector('meta[name="app-version"]')?.getAttribute('content') ?? '';
 
+  const backup = backupRows();
+  sections.set('sauvegarde', backup);
+
   s.body.append(
     group(fieldRow('Thème', themeSeg), fieldRow('Diapason', h('div', { class: 'stepper__controls' }, minus, a4Value, plus), { hint: 'Fréquence du La 4 pour l’accordeur.' })),
     group(proxy, youtube),
-    group(backupRows()),
+    group(backup),
     group(
       fieldRow('Application', install, { hint: fr(version && version !== 'dev' && !version.startsWith('%') ? `Version ${__APP_SEMVER__} (${version.slice(0, 7)}). Fonctionne hors-ligne.` : `Version ${__APP_SEMVER__}. Fonctionne hors-ligne.`) }),
     ),

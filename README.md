@@ -8,8 +8,12 @@ automatiquement à chaque modification de `main`, depuis 1.2.0). C'est l'adresse
 téléphone pour installer l'app.
 
 **Ancienne adresse** : https://django184.github.io/guitar/ n'est plus publiée et garde la 1.1.0,
-qui sait exporter la bibliothèque (Réglages › Sauvegarde). Pour changer d'adresse : « Exporter »
-à l'ancienne adresse, puis « Importer » à la nouvelle, et réinstaller l'app depuis la nouvelle.
+qui sait exporter la bibliothèque (Réglages › Sauvegarde). Quand ce dépôt passera en privé, elle
+servira le **passeur** du site utilisateur (`Django184/django184.github.io`, dossier `guitar/`) :
+il compte les partitions restées sur l'appareil, enregistre la sauvegarde .zip et ouvre la nouvelle
+adresse sur `#/demenagement` (Réglages › Sauvegarde), où on l'importe ; sans partition, les réglages
+passent dans le lien. Les partitions ne sont effacées de l'ancienne adresse qu'à la demande.
+Ensuite : réinstaller l'app depuis la nouvelle adresse et supprimer l'ancienne icône.
 
 ## Intégration continue
 
@@ -163,7 +167,8 @@ l'accordage et le capodastre (« STANDARD TUN CAPO FRET 4 »).
 
 **Interface.** Une action principale par écran, en bas, sous le pouce (Démarrer, Lire,
 Importer). Ce qui se règle une fois va dans **Réglages** (roue dentée de la barre du haut :
-thème, diapason, proxy des partitions, clé YouTube, installation) ; ce qui concerne une partition
+thème (Système par défaut, Sombre ou Clair), diapason, proxy des partitions, clé YouTube,
+sauvegarde, installation) ; ce qui concerne une partition
 dans ses **options** (⋯ dans le lecteur : piste, doigtés, sélection par mesure, puis Rythme,
 Enrichir, Vidéo de référence, qui ouvrent chacun leur panneau). Pendant la lecture, la barre du
 haut s'efface au profit de la partition. Titres et chiffres (tempo, notes, vitesse) sont en
@@ -228,7 +233,8 @@ réglages, doigtés, rythmes, calages, enregistrements de référence) et les pr
 exportée. « Importer » montre un résumé, puis ajoute seulement ce qui manque : une partition déjà
 présente (même identifiant, ou même nom et même taille) et un réglage déjà fait sont gardés.
 Le schéma de la bibliothèque est versionné (`src/scores/schema.ts`, migrations pures et testées,
-appliquées à l'ouverture de la base IndexedDB).
+appliquées à l'ouverture de la base IndexedDB). `#/demenagement` ouvre cette rangée (arrivée depuis
+l'ancienne adresse) ; `#/demenagement/<export>` y propose les réglages venus dans le lien.
 
 **Doigtés de la main gauche.** Sur la tablature, une pastille colorée à gauche de chaque case
 indique le doigt (1 index, 2 majeur, 3 annulaire, 4 auriculaire, T pouce), comme dans les méthodes ;
@@ -401,7 +407,7 @@ en mode avion, rouvrez-la : la partition est dans la bibliothèque et se joue.
 ```
 src/
   main.ts               point d'entrée : écrans, routage, thème, PWA
-  styles.css            thèmes sombre (défaut) et clair, mise en page mobile / bureau
+  styles.css            thèmes sombre et clair (celui du système par défaut), mise en page mobile / bureau
   shell/                routage par hash, thème, préférences, Wake Lock, PWA, messages
   audio/                AudioContext partagé (déblocage iOS), micro
   tuner/                YIN, notes et accordages, stabilisation, cadran, écran Accordeur

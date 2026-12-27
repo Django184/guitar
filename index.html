@@ -14,10 +14,12 @@
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
     <title>Pratique Guitare</title>
     <script>
-      // Applique le thème mémorisé avant le premier rendu (évite un flash de couleur).
+      // Applique le thème avant le premier rendu (évite un flash de couleur) : le choix mémorisé,
+      // sinon celui du système (src/shell/theme.ts suit la même règle).
       try {
         var saved = JSON.parse(localStorage.getItem('pg.theme') || 'null');
-        if (saved === 'light') {
+        var light = saved === 'light' || (saved !== 'dark' && !!window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches);
+        if (light) {
           document.documentElement.dataset.theme = 'light';
           document.querySelector('meta[name="theme-color"]').setAttribute('content', '#eceee9');
         }

@@ -1,10 +1,24 @@
 /**
  * Réglages › Sauvegarde : export de la bibliothèque dans un fichier .zip, et import d'une sauvegarde
  * avec un résumé avant toute écriture. Rien n'est remplacé (voir scores/backup.ts).
+ * Reçoit aussi l'arrivée depuis l'ancienne adresse (shell/demenagement.ts) : invitation à importer la
+ * sauvegarde enregistrée là-bas, ou réglages seuls venus dans le lien.
  */
-import { BackupError, EXPORTED_PREFS, buildBackup, describePlan, planImport, readBackup, type ImportPlan } from '../scores/backup';
+import {
+  BackupError,
+  EXPORTED_PREFS,
+  PREF_LABELS,
+  buildBackup,
+  describePlan,
+  planImport,
+  readBackup,
+  readEnvelope,
+  type Backup,
+  type ImportPlan,
+} from '../scores/backup';
 import { ScoreLibrary, requestPersistentStorage } from '../scores/library';
 import { h } from '../ui/dom';
+import type { MoveRequest } from './demenagement';
 import { readPrefs, writePrefs } from './storage';
 
 const NB = ' ';
@@ -25,6 +39,16 @@ function download(blob: Blob, fileName: string): void {
 
 const describe = (error: unknown): string =>
   error instanceof BackupError ? error.message : fr('La sauvegarde n’a pas pu être lue. Réessayez, ou choisissez un autre fichier.');
+
+/** Arrivée depuis l'ancienne adresse, traitée par la rangée une fois construite (feuille Réglages ouverte). */
+let moveHandler: ((move: MoveRequest) => void) | null = null;
+
+export function receiveMove(move: MoveRequest): void {
+  moveHandler?.(move);
+}
+
+const prefLabels = (preferences: Record<string, unknown>): string[] =>
+  Object.keys(preferences).map((key) => PREF_LABELS[key as keyof typeof PREF_LABELS] ?? key);
 
 export function backupRows(): HTMLElement {
   const exportBtn = h('button', { type: 'button', class: 'btn btn--small', 'data-testid': 'backup-export' }, 'Exporter');
@@ -48,6 +72,19 @@ export function backupRows(): HTMLElement {
   const reset = (): void => {
     pending = null;
     confirmLine.hidden = true;
+  };
+  /** Résumé montré avant d'écrire, et « Importer » pour confirmer. */
+  const offer = (plan: ImportPlan, text: string): void => {
+    pending = plan;
+    setStatus(fr(text));
+    confirmLine.hidden = false;
+    busy(false); // un bouton désactivé ne prend pas le focus
+    confirm.focus();
+  };
+  /** Ce que l'import ajouterait (bibliothèque lue seulement s'il y a des partitions à comparer). */
+  const planFor = async (backup: Backup): Promise<ImportPlan> => {
+    const existing = backup.items.length ? await (await ScoreLibrary.open()).list() : [];
+    return planImport(backup, existing, readPrefs(EXPORTED_PREFS));
   };
 
   exportBtn.addEventListener('click', () => {
@@ -85,16 +122,12 @@ export function backupRows(): HTMLElement {
       setStatus('Lecture de la sauvegarde…');
       try {
         const backup = await readBackup(new Uint8Array(await file.arrayBuffer()));
-        const library = await ScoreLibrary.open();
-        const plan = planImport(backup, await library.list(), readPrefs(EXPORTED_PREFS));
-        if (!plan.add.length && !Object.keys(plan.preferences).length) {
-          setStatus(fr(`${describePlan(plan)} Rien à importer.`));
+        const next = await planFor(backup);
+        if (!next.add.length && !Object.keys(next.preferences).length) {
+          setStatus(fr(`${describePlan(next)} Rien à importer.`));
           return;
         }
-        pending = plan;
-        setStatus(fr(describePlan(plan)));
-        confirmLine.hidden = false;
-        confirm.focus();
+        offer(next, describePlan(next));
       } catch (error) {
         setStatus(describe(error), true);
       } finally {
@@ -123,7 +156,14 @@ export function backupRows(): HTMLElement {
         }
         writePrefs(plan.preferences);
         if (added) void requestPersistentStorage();
-        setStatus(fr(`Import terminé : ${added}${NB}partition${added > 1 ? 's' : ''} ajoutée${added > 1 ? 's' : ''}.`));
+        const prefs = prefLabels(plan.preferences);
+        setStatus(
+          fr(
+            added || !prefs.length
+              ? `Import terminé : ${added}${NB}partition${added > 1 ? 's' : ''} ajoutée${added > 1 ? 's' : ''}.`
+              : `Import terminé : réglages repris (${prefs.join(', ')}).`,
+          ),
+        );
       } catch {
         setStatus(fr(`Import interrompu après ${added}${NB}partition${added > 1 ? 's' : ''} : plus de place ou stockage indisponible.`), true);
       } finally {
@@ -133,6 +173,33 @@ export function backupRows(): HTMLElement {
       }
     })();
   });
+
+  moveHandler = (move) => {
+    reset();
+    if (move.broken) {
+      setStatus(fr('Le lien venu de l’ancienne adresse est incomplet : rien n’a été importé. Rouvrez l’ancienne adresse, ou importez une sauvegarde.'), true);
+      return;
+    }
+    if (move.payload === null) {
+      setStatus(fr('Importez ici la sauvegarde enregistrée à l’ancienne adresse : « Importer », puis le fichier « pratique-guitare-export-….zip » (dans Téléchargements).'));
+      importBtn.focus();
+      return;
+    }
+    void (async () => {
+      busy(true);
+      try {
+        const next = await planFor(readEnvelope(move.payload, new Map()));
+        const prefs = prefLabels(next.preferences);
+        if (next.add.length || next.unreadable) offer(next, describePlan(next));
+        else if (prefs.length) offer(next, `Réglages de l’ancienne adresse à reprendre : ${prefs.join(', ')}.`);
+        else setStatus(fr('Les réglages de l’ancienne adresse sont déjà réglés ici : rien à importer.'));
+      } catch (error) {
+        setStatus(describe(error), true);
+      } finally {
+        busy(false);
+      }
+    })();
+  };
 
   return h(
     'div',

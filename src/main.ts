@@ -4,11 +4,12 @@ import { Metronome } from './metronome/metronome';
 import { createMetronomeView } from './metronome/metronomeView';
 import { DEFAULT_BPM, METERS, type Meter } from './metronome/scheduler';
 import { createScoresView } from './scores/scoresView';
+import { parseMove } from './shell/demenagement';
 import { arriveScreen, enterScreen, keyOf, onTabClick, setupNavigation } from './shell/navigation';
 import { setupPwa } from './shell/pwa';
 import { type RouteId, startRouter } from './shell/router';
 import { isNumber, isOneOf, loadPref } from './shell/storage';
-import { setupSettingsButton } from './shell/settings';
+import { openMove, setupSettingsButton } from './shell/settings';
 import { initTheme } from './shell/theme';
 import type { View } from './shell/view';
 import { createTunerView } from './tuner/tunerView';
@@ -45,6 +46,11 @@ for (const view of Object.values(views)) {
 let current: View | null = null;
 
 setupNavigation();
+
+// Arrivée depuis l'ancienne adresse (passeur) : lien lu une fois, puis remplacé par la bibliothèque,
+// où les partitions importées apparaîtront (un rechargement ne rejoue pas l'import).
+const move = parseMove(location.hash);
+if (move) history.replaceState(history.state, '', `${location.pathname}${location.search}#/partitions`);
 
 startRouter(({ route, param }, initial) => {
   // Position de l'écran quitté, marque de l'entrée d'historique (retour au bon endroit : shell/navigation.ts).
@@ -89,3 +95,4 @@ document.addEventListener('pointerdown', () => metronome.resumeIfInterrupted(), 
 initTheme();
 setupSettingsButton(byId<HTMLButtonElement>('settings-btn'));
 setupPwa();
+if (move) openMove(move);

@@ -3,6 +3,21 @@
 Évolutions notables de Pratique Guitare. Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versionnement sémantique.
 La version est définie dans `package.json` et affichée dans Réglages avec le commit publié.
 
+## [1.4.0] - 2026-12-27
+
+Changement d'adresse, étape 3 (chantier B de l'écosystème), et thème du système.
+
+### Ajouté
+- **Arrivée depuis l'ancienne adresse** : `#/demenagement` ouvre Réglages › Sauvegarde, prêt pour importer la sauvegarde enregistrée à https://django184.github.io/guitar/ ; `#/demenagement/<export>` apporte les réglages seuls (enveloppe commune en base64url), repris après un résumé et « Importer ». Rien n'est remplacé. Le lien est lu une fois, puis la bibliothèque s'affiche : un rechargement ne le rejoue pas.
+- Le **passeur de l'ancienne adresse** vit dans le site utilisateur (`Django184/django184.github.io`, dossier `guitar/`, seule source) : il compte les partitions restées là-bas, écrit la sauvegarde .zip au format de l'app, ouvre la nouvelle adresse, et n'efface les partitions qu'à la demande. Il prend le relais quand ce dépôt cesse de publier son site (passage en privé).
+- Thème **« Système »**, par défaut : clair ou sombre comme le téléphone ou l'ordinateur, appliqué avant le premier rendu et suivi en direct ; « Sombre » et « Clair » restent au choix.
+
+### Modifié
+- Un choix de thème déjà enregistré est gardé ; le thème n'est plus enregistré au démarrage (seul un choix dans Réglages l'est), et un thème importé avec une sauvegarde s'applique aussitôt.
+- Après l'import de réglages seuls, le message dit lesquels ont été repris.
+
+Tests : `tests/demenagement.test.ts`, `e2e/demenagement.spec.ts` (avec le vrai passeur, cloné du site utilisateur par la CI), `e2e/theme.spec.ts`. Aucun changement du schéma de la bibliothèque ni du format de la sauvegarde.
+
 ## [1.3.0] - 2026-11-15
 
 Navigation et reprise (chantier L de l'écosystème).

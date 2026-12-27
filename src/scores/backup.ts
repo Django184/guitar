@@ -116,6 +116,15 @@ export async function readBackup(bytes: Uint8Array): Promise<Backup> {
   } catch {
     throw new BackupError('La sauvegarde est abîmée (export.json illisible).');
   }
+  return readEnvelope(envelope, files);
+}
+
+/**
+ * Enveloppe déjà décodée : celle d'une archive (avec ses fichiers), ou celle que le passeur de
+ * l'ancienne adresse met dans le lien quand il n'y a que des réglages (aucun fichier : une fiche
+ * qui en demanderait un est comptée illisible).
+ */
+export function readEnvelope(envelope: unknown, files: ReadonlyMap<string, Uint8Array>): Backup {
   if (!isRecord(envelope) || envelope.format !== EXPORT_FORMAT) throw new BackupError('Ce fichier n’est pas une sauvegarde au format commun.');
   if (envelope.app !== APP_SLUG) throw new BackupError(`Cette sauvegarde vient d’une autre app (${String(envelope.app)}).`);
   const schemaVersion = envelope.schemaVersion;

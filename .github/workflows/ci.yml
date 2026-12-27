@@ -11,7 +11,8 @@ permissions:
 
 # Publication sur Cloudflare Pages depuis 1.2.0 (chantier B, D-004, D-013) : origine propre à l'app.
 # L'ancienne adresse https://django184.github.io/guitar/ n'est plus publiée : elle garde la 1.1.0
-# (qui sait exporter la bibliothèque) jusqu'au passeur (ECOSYSTEME.md §7.4, étape 3).
+# (qui sait exporter la bibliothèque) jusqu'au passage de ce dépôt en privé ; le site utilisateur
+# y sert alors le passeur (ECOSYSTEME.md §7.4, D-015), testé ici avec la vraie réception (e2e).
 env:
   PROJET: pratique-guitare
   SITE: https://pratique-guitare.pages.dev/
@@ -116,6 +117,9 @@ jobs:
             curl -sSfL "$base/$f" -o "e2e/fixtures/download/$(basename "$f")"
           done
           ls -la e2e/fixtures/download
+
+      - name: Site utilisateur (passeur de l'ancienne adresse, seule source : D-015)
+        run: git clone --depth 1 https://github.com/Django184/django184.github.io e2e/fixtures/site-utilisateur
 
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
