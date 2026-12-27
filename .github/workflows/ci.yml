@@ -118,7 +118,7 @@ jobs:
           done
           ls -la e2e/fixtures/download
 
-      - name: Site utilisateur (passeur de l'ancienne adresse, seule source : D-015)
+      - name: "Site utilisateur (passeur de l'ancienne adresse, seule source, D-015)"
         run: git clone --depth 1 https://github.com/Django184/django184.github.io e2e/fixtures/site-utilisateur
 
       - name: Install Chromium
